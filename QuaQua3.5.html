@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuaQua-3.5 - Misión Cuántica</title>
+    <style>
+        /* ================= PALETA DE COLORES ================= */
+        /* Lavender Veil: #F7D9FC | Sunflower Gold: #FAB940 | Hot Rose: #C2286B | Night Bordeaux: #5B1C2E | Dark Amethyst: #25104D */
+        
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: #25104D;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #F7D9FC;
+            overflow: hidden;
+        }
+
+        #contenedor-principal {
+            position: relative; width: 100%; height: 100vh;
+            display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+        }
+
+        /* Capa de la animación de fondo */
+        #fondo-animacion {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-size: cover; background-position: center; background-color: #020202;
+            z-index: 1; transition: background-image 0.5s ease-in-out;
+        }
+
+        /* Caja de Diálogos */
+        #caja-dialogo {
+            background-color: #5B1C2E; border: 2px solid #C2286B; border-radius: 12px;
+            padding: 25px; width: 85%; max-width: 700px; margin-bottom: 50px; z-index: 60;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7); cursor: pointer; position: relative;
+            display: none; 
+        }
+
+        .nombre-personaje { color: #FAB940; font-weight: bold; font-size: 1.3rem; margin-bottom: 12px; }
+        .texto-dialogo { font-size: 1.2rem; line-height: 1.5; color: #F7D9FC; }
+        .texto-qiskit { font-family: 'Courier New', Courier, monospace; background-color: #25104D; padding: 2px 6px; border-radius: 4px; color: #FAB940;}
+
+        /* Elementos Interactivos */
+        .zona-interactiva { display: none; margin-top: 20px; gap: 10px; flex-wrap: wrap; justify-content: center; }
+        
+        input[type="text"] {
+            padding: 12px; border-radius: 8px; border: 1px solid #FAB940;
+            background: #25104D; color: #F7D9FC; font-size: 1rem; width: 60%;
+            outline: none; transition: border 0.3s;
+        }
+        input[type="text"]:focus { border: 1px solid #C2286B; }
+        
+        .btn {
+            background-color: #C2286B; color: #F7D9FC; border: none; padding: 12px 20px;
+            font-size: 1rem; font-weight: bold; border-radius: 8px; cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn:hover { background-color: #9c1f55; transform: scale(1.05); }
+
+        #btn-modulo-0 {
+            display: none; background-color: #FAB940; color: #25104D;
+            font-size: 1.2rem; margin-top: 20px; text-transform: uppercase;
+            z-index: 15; position: absolute; bottom: 50px;
+        }
+
+        .indicador-clic {
+            position: absolute; bottom: 10px; right: 15px; font-size: 0.9rem; color: #FAB940;
+            animation: parpadeo 1s infinite;
+        }
+        @keyframes parpadeo { 50% { opacity: 0; } }
+
+        /* Pantallas de Transición */
+        .pantalla-completa {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; justify-content: center; align-items: center; text-align: center;
+            opacity: 0; pointer-events: none; transition: opacity 0.5s ease; z-index: 50;
+        }
+        
+        #pantalla-transicion { background-color: #020202; }
+        #pantalla-transicion h1 { color: #FAB940; font-size: 3.5rem; }
+        #pantalla-negra { background-color: #000; }
+        #pantalla-negra h1 { color: #F7D9FC; font-size: 3rem; }
+        #pantalla-nivel1 { background-color: #25104D; }
+        #pantalla-nivel1 h1 { color: #FAB940; font-size: 3.5rem; padding: 20px; text-shadow: 2px 2px 10px rgba(0,0,0,0.8); }
+
+        .visible { opacity: 1 !important; pointer-events: auto !important; }
+
+        /* ================= ELEMENTOS FLOTANTES ================= */
+        
+        /* Moneda */
+        #contenedor-moneda {
+            position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%);
+            width: 150px; height: 150px; z-index: 55; display: none; perspective: 1000px;
+        }
+        #moneda {
+            width: 100%; height: 100%; background-color: #FAB940; border: 8px solid #C2286B; border-radius: 50%;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 2rem; font-weight: bold; color: #25104D; box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+            transition: transform 0.5s ease; transform-style: preserve-3d;
+        }
+        .girar-moneda { animation: spin 0.4s linear infinite; }
+        @keyframes spin { 0% { transform: rotateY(0deg); } 100% { transform: rotateY(360deg); } }
+
+        /* Escena del Gato */
+        #escena-gato {
+            position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%);
+            width: 400px; height: 150px; z-index: 55; display: none;
+        }
+        #caja-schrodinger {
+            position: absolute; bottom: 0; left: 150px; width: 100px; height: 100px;
+            background-color: #5B1C2E; border: 4px solid #FAB940; border-radius: 8px;
+            display: flex; justify-content: center; align-items: center;
+            font-weight: bold; color: #F7D9FC; z-index: 2; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+        #gato-animado {
+            position: absolute; bottom: 0; left: -50px; width: 60px; height: 60px;
+            display: flex; justify-content: center; align-items: center; 
+            font-size: 4rem; z-index: 1; transition: all 2s ease;
+        }
+
+        /* Reto Esfera de Bloch 3D */
+        #reto-esfera {
+            position: absolute; top: 35%; left: 50%; transform: translate(-50%, -50%);
+            background-color: rgba(37, 16, 77, 0.95); border: 2px solid #C2286B;
+            border-radius: 15px; padding: 20px; width: 340px; text-align: center;
+            z-index: 55; display: none; flex-direction: column; align-items: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.9);
+        }
+        
+        .bloch-container {
+            width: 200px; height: 200px; position: relative; margin: 30px auto 20px;
+            border-radius: 50%; border: 1px solid rgba(247, 217, 252, 0.3);
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 70%);
+            box-shadow: inset 0 0 20px rgba(247, 217, 252, 0.1);
+            perspective: 800px; /* Para efecto 3D profundo */
+        }
+        
+        .bloch-ecuador {
+            position: absolute; top: 50%; left: 0; width: 100%; height: 100%;
+            border: 1px solid rgba(247, 217, 252, 0.3); border-radius: 50%;
+            transform: translateY(-50%) rotateX(70deg); /* Inclinación visual del ecuador */
+        }
+        .eje-z { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #999; transform: translateX(-50%); z-index: 1; }
+        .eje-x { position: absolute; top: 50%; left: 10%; right: 10%; height: 1px; background: #999; transform: translateY(-50%) rotate(20deg); z-index: 1; }
+        .eje-y { position: absolute; top: 50%; left: 10%; right: 10%; height: 1px; background: #999; transform: translateY(-50%) rotate(-20deg); z-index: 1; }
+
+        .polo { position: absolute; left: 50%; transform: translateX(-50%); font-weight: bold; font-size: 1.2rem; color: #FAB940; z-index: 5; }
+        .polo-norte { top: -25px; } .polo-sur { bottom: -25px; }
+        
+        /* Contenedor del vector para rotación azimutal y polar */
+        .vector-wrapper {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            transform-style: preserve-3d; transition: transform 0.1s linear;
+        }
+        
+        #vector-esfera {
+            position: absolute; bottom: 50%; left: 50%; width: 6px; height: 95px;
+            background-color: #4A90E2; transform-origin: bottom center;
+            transform: translateX(-50%) rotateZ(0deg); 
+            z-index: 10; border-radius: 3px;
+        }
+        #vector-esfera::after {
+            content: ''; position: absolute; top: -5px; left: -6px;
+            border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 15px solid #4A90E2;
+        }
+        
+        .controles-sliders { display: flex; flex-direction: column; width: 100%; gap: 10px; margin-top: 10px; }
+        .slider-group { display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; color: #FAB940;}
+        .slider-group input { width: 70%; accent-color: #FAB940; cursor: pointer; }
+        
+        #mensaje-reto { margin-top: 10px; margin-bottom: 15px; font-weight: bold; color: #F7D9FC; min-height: 40px; font-size: 0.95rem;}
+
+    </style>
+</head>
+<body>
+
+<div id="contenedor-principal">
+    <div id="fondo-animacion" style="background-image: url('CARATULA.jpg');"></div>
+
+    <div id="caja-dialogo" onclick="avanzarDialogo()">
+        <div class="nombre-personaje" id="nombre-personaje">...</div>
+        <div class="texto-dialogo" id="texto-dialogo">...</div>
+        
+        <div id="zona-input" class="zona-interactiva">
+            <input type="text" id="input-nombre" placeholder="Escribe aquí..." onclick="event.stopPropagation()">
+            <button class="btn" onclick="validarInput(event)">Confirmar</button>
+        </div>
+
+        <div id="zona-botones" class="zona-interactiva"></div>
+        <div class="indicador-clic" id="indicador-clic">Clic para continuar ▼</div>
+    </div>
+    
+    <button id="btn-modulo-0" class="btn" onclick="iniciarModulo0()">Módulo 0</button>
+</div>
+
+<!-- Transiciones -->
+<div id="pantalla-transicion" class="pantalla-completa"><h1>Nivel 0: Bits vs Qubits</h1></div>
+<div id="pantalla-negra" class="pantalla-completa"><h1>Ahora inicia tu aventura...</h1></div>
+<div id="pantalla-nivel1" class="pantalla-completa"><h1>Nivel 1: El generador de energía</h1></div>
+
+<!-- Elementos -->
+<div id="contenedor-moneda"><div id="moneda">CARA</div></div>
+
+<div id="escena-gato">
+    <div id="caja-schrodinger">CAJA</div>
+    <div id="gato-animado">🐈‍⬛</div>
+</div>
+
+<div id="reto-esfera">
+    <div class="bloch-container">
+        <div class="bloch-ecuador"></div>
+        <div class="eje-z"></div><div class="eje-x"></div><div class="eje-y"></div>
+        <div class="polo polo-norte">|0&rang;</div>
+        <div class="polo polo-sur">|1&rang;</div>
+        
+        <div class="vector-wrapper" id="vector-wrapper">
+            <div id="vector-esfera"></div>
+        </div>
+    </div>
+    
+    <div class="controles-sliders">
+        <div class="slider-group">
+            <label>Polar (&theta;)</label>
+            <input type="range" id="slider-theta" min="0" max="180" value="0" oninput="actualizarVector()">
+        </div>
+        <div class="slider-group">
+            <label>Azimutal (&phi;)</label>
+            <input type="range" id="slider-phi" min="0" max="360" value="0" oninput="actualizarVector()">
+        </div>
+    </div>
+    <p id="mensaje-reto">Lleva la aguja al Ecuador (Latitud Polar 90°), carga la energía y presiona "MEDIR".</p>
+    <button class="btn" onclick="medirEsfera()">MEDIR</button>
+</div>
+
+<script>
+    const fondo = document.getElementById("fondo-animacion");
+    const cajaDialogo = document.getElementById("caja-dialogo");
+    
+    let mc_name = "";
+    let pasoActual = 0;
+    let esperandoInteraccion = false;
+    let dialogoBloqueado = false; 
+    let guion = [];
+    let tipoInputActivo = "nombre"; // Puede ser "nombre" o "qiskit"
+
+    // ==========================================
+    // INICIO
+    // ==========================================
+    window.onload = function() {
+        setTimeout(() => {
+            fondo.style.backgroundImage = `url('IMAGEN_1.jpg')`;
+            setTimeout(() => {
+                fondo.style.backgroundImage = `url('IMAGEN_2.jpg')`;
+                setTimeout(() => {
+                    fondo.style.backgroundImage = `url('IMAGEN_3.jpg')`;
+                    cajaDialogo.style.display = "block";
+                    iniciarGuionParte1();
+                }, 1500);
+            }, 1500);
+        }, 4000);
+    };
+
+    function mostrarLinea() {
+        if(pasoActual >= guion.length) return;
+        let linea = guion[pasoActual];
+        
+        if (linea.bg) {
+            fondo.style.display = "block";
+            fondo.style.backgroundImage = `url('${linea.bg}')`;
+        }
+        
+        if (linea.comando) { ejecutarComando(linea); return; }
+
+        document.getElementById("nombre-personaje").innerText = linea.p;
+        document.getElementById("texto-dialogo").innerHTML = linea.t.replace("{name}", mc_name);
+
+        if (linea.accion === "input") {
+            tipoInputActivo = linea.tipoInput || "nombre";
+            document.getElementById("zona-input").style.display = "flex";
+            document.getElementById("input-nombre").value = "";
+            document.getElementById("input-nombre").placeholder = linea.placeholder || "Escribe aquí...";
+            esperandoInteraccion = true;
+        } else {
+            document.getElementById("zona-input").style.display = "none";
+        }
+        
+        let divBotones = document.getElementById("zona-botones");
+        divBotones.innerHTML = "";
+        if (linea.opciones) {
+            linea.opciones.forEach(op => {
+                let btn = document.createElement("button");
+                btn.className = "btn"; btn.innerText = op.txt;
+                btn.onclick = (e) => { e.stopPropagation(); op.fn(e); };
+                divBotones.appendChild(btn);
+            });
+            divBotones.style.display = "flex";
+            esperandoInteraccion = true;
+        } else {
+            divBotones.style.display = "none";
+            if(linea.accion !== "input") esperandoInteraccion = false;
+        }
+
+        document.getElementById("indicador-clic").style.display = (esperandoInteraccion) ? "none" : "block";
+    }
+
+    function avanzarDialogo() {
+        if (esperandoInteraccion || dialogoBloqueado) return;
+        pasoActual++; mostrarLinea();
+    }
+
+    function reanudarDialogo() {
+        dialogoBloqueado = false; cajaDialogo.style.display = "block";
+        pasoActual++; mostrarLinea();
+    }
+
+    function validarInput(e) {
+        e.stopPropagation();
+        let valor = document.getElementById("input-nombre").value.trim();
+        
+        if (tipoInputActivo === "nombre") {
+            mc_name = valor || "Recluta";
+            esperandoInteraccion = false; avanzarDialogo();
+            
+        } else if (tipoInputActivo === "qiskit_cx") {
+            let ans = valor.toLowerCase().replace(/\s/g, '');
+            if (ans === "qc.cx(0,1)" || ans === "cx(0,1)" || ans === "qc.cnot(0,1)") {
+                esperandoInteraccion = false; avanzarDialogo();
+            } else {
+                alert("Ese no es el comando correcto. Recuerda: es la compuerta cx aplicada al control 0 y objetivo 1 (ej: qc.cx(0,1)).");
+            }
+            
+        } else if (tipoInputActivo === "qiskit_medir") {
+            let ans = valor.toLowerCase().replace(/\s/g, '');
+            if (ans === "qc.measure_all()" || ans === "measure_all()") {
+                esperandoInteraccion = false; avanzarDialogo();
+            } else {
+                alert("Comando incorrecto. Para medir el circuito entero en Qiskit usa: qc.measure_all()");
+            }
+        }
+    }
+    // ==========================================
+    // COMANDOS DE ESCENA
+    // ==========================================
+    function ejecutarComando(linea) {
+        dialogoBloqueado = true;
+        cajaDialogo.style.display = "none";
+        
+        if (linea.comando === "fin_parte1") {
+            fondo.style.backgroundImage = `url('IMAGEN_5.jpg')`;
+            setTimeout(() => {
+                fondo.style.backgroundImage = `url('IMAGEN_6.jpg')`;
+                document.getElementById("btn-modulo-0").style.display = "block";
+                dialogoBloqueado = false;
+            }, 1500);
+        }
+        else if (linea.comando === "mostrar_moneda") {
+            let cont = document.getElementById("contenedor-moneda");
+            let mon = document.getElementById("moneda");
+            cont.style.display = "block"; mon.innerText = "CARA";
+            setTimeout(() => {
+                mon.style.transform = "rotateY(180deg)";
+                setTimeout(() => { mon.innerText = "SELLO"; }, 150);
+                setTimeout(() => { reanudarDialogo(); }, 2000); 
+            }, 1000);
+        }
+        else if (linea.comando === "girar_moneda") {
+            let mon = document.getElementById("moneda");
+            mon.classList.add("girar-moneda"); mon.innerText = "?";
+            reanudarDialogo(); // Sigue girando de fondo
+        }
+        else if (linea.comando === "ocultar_moneda") {
+            let mon = document.getElementById("moneda");
+            mon.classList.remove("girar-moneda");
+            document.getElementById("contenedor-moneda").style.display = "none";
+            reanudarDialogo();
+        }
+        else if (linea.comando === "transicion_nivel1") {
+            document.getElementById("pantalla-negra").classList.add("visible");
+            setTimeout(() => {
+                document.getElementById("pantalla-negra").classList.remove("visible");
+                document.getElementById("pantalla-nivel1").classList.add("visible");
+                setTimeout(() => {
+                    document.getElementById("pantalla-nivel1").classList.remove("visible");
+                    fondo.style.display = "block"; fondo.style.backgroundImage = `url('IMAGEN_8.jpg')`;
+                    reanudarDialogo();
+                }, 3000); 
+            }, 3000); 
+        }
+        else if (linea.comando === "animacion_gato") {
+            let escena = document.getElementById("escena-gato");
+            let gato = document.getElementById("gato-animado");
+            escena.style.display = "block";
+            setTimeout(() => {
+                gato.style.transform = "translateX(200px)";
+                setTimeout(() => { gato.style.opacity = "0"; setTimeout(() => { reanudarDialogo(); }, 1000); }, 2000);
+            }, 500);
+        }
+        else if (linea.comando === "ocultar_gato") {
+            document.getElementById("escena-gato").style.display = "none";
+            reanudarDialogo();
+        }
+        else if (linea.comando === "reto_esfera") {
+            document.getElementById("reto-esfera").style.display = "flex";
+
+            // ... (tus comandos anteriores)
+        else if (linea.comando === "reto_esfera") {
+            document.getElementById("reto-esfera").style.display = "flex";
+        }
+        // NUEVO COMANDO: FINAL ABIERTO
+        else if (linea.comando === "pantalla_negra_final") {
+            let pantallaNegra = document.getElementById("pantalla-negra");
+            pantallaNegra.querySelector("h1").innerText = "Conexión cuántica perdida... ¿o recién iniciada?";
+            pantallaNegra.querySelector("h1").style.color = "#C2286B"; // Un rojo oscuro para más suspenso
+            pantallaNegra.classList.add("visible");
+            // No llamamos a reanudarDialogo() para que el juego se quede congelado en esta pantalla.
+        }
+        }
+    }
+
+    // ==========================================
+    // GUIONES: PARTE 1 Y 2
+    // ==========================================
+    function iniciarGuionParte1() {
+        pasoActual = 0;
+        guion = [
+            { p: "Holograma", t: "Bienvenido a esta misión, valiente." },
+            { p: "Holograma", t: "Por favor, identifícate.", accion: "input", placeholder: "Inserta tu nombre" },
+            { p: "MC", t: "¿Qué pasó? ¿Quién eres tú? ¿Dónde estoy?" },
+            { p: "Holograma", t: "{name}, ahora mismo estás en la estación espacial “QuaQua-3.5”.", bg: "IMAGEN_4.jpg" },
+            { p: "Holograma", t: "Tu ADN es único, solo tú puedes soportar la atmósfera radioactiva que generó el malvado Entropos. Eres nuestra única esperanza. ¿Aceptas ser el héroe?", 
+              opciones: [
+                  { txt: "Cuenta conmigo.", fn: (e) => elegirCaminoParte1(1, e) },
+                  { txt: "¡No, se equivocaron!", fn: (e) => elegirCaminoParte1(2, e) }
+              ] 
+            }
+        ];
+        mostrarLinea();
+    }
+
+    function elegirCaminoParte1(opcion, e) {
+        esperandoInteraccion = false;
+        let guionBifurcado = (opcion === 1) 
+            ? [{ p: "Holograma", t: "Perfecto. Te explicaré unas cosas.", bg: "IMAGEN_3.jpg" }]
+            : [{ p: "Holograma", t: "No tienes opción: igual nos salvarás.", bg: "IMAGEN_3.jpg" }];
+
+        guion = guionBifurcado.concat([
+            { p: "Holograma", t: "Te mandaremos a luchar contra Entropos. Hay niveles donde el conocimiento cuántico es tu mayor aliado." },
+            { comando: "fin_parte1" }
+        ]);
+        pasoActual = 0; mostrarLinea();
+    }
+
+    function iniciarModulo0() {
+        document.getElementById("btn-modulo-0").style.display = "none";
+        document.getElementById("pantalla-transicion").classList.add("visible");
+        setTimeout(() => {
+            document.getElementById("pantalla-transicion").classList.remove("visible");
+            fondo.style.display = "block"; fondo.style.backgroundImage = `url('IMAGEN_7.jpg')`; 
+            setTimeout(iniciarGuionParte2, 500); 
+        }, 3000);
+    }
+
+    function iniciarGuionParte2() {
+        pasoActual = 0; cajaDialogo.style.display = "none"; 
+        guion = [
+            { comando: "mostrar_moneda" }, 
+            { p: "Holograma", t: "Un bit clásico es como los lados de una moneda: O es 0 (cara) o es 1 (sello)." },
+            { comando: "girar_moneda" }, 
+            { p: "Holograma", t: "Pero un Qubit en superposición es como esta moneda girando: puede ser cara y sello a la vez. Mientras gira, es ambos." },
+            { p: "Holograma", t: "Esta combinación de estados se llama SUPERPOSICIÓN. Es lo básico que debes saber." },
+            { comando: "ocultar_moneda" }, // Oculta la moneda porque ya pasamos al Nivel 1
+            { comando: "transicion_nivel1" }, 
+            { p: "Holograma", t: "{name}, Entropos ha apagado las baterías clásicas. Solo podemos usar las baterías cuánticas." },
+            { comando: "animacion_gato" }, 
+            { p: "Holograma", t: "El gato de Schrödinger te muestra la superposición. Hay veneno radiactivo en la caja. ¿Está vivo o muerto?",
+              opciones: [{ txt: "Vivo.", fn: (e) => elegirEstadoGato(e) }, { txt: "Muerto.", fn: (e) => elegirEstadoGato(e) }] 
+            }
+        ];
+        mostrarLinea();
+    }
+
+    function elegirEstadoGato(e) {
+        esperandoInteraccion = false;
+        guion = [
+            { p: "Holograma", t: "¡Ambos! Mientras la caja esté cerrada, el sistema está en superposición: &psi; = &alpha;|Vivo&rang; + &beta;|Muerto&rang;." },
+            { comando: "ocultar_gato" },
+            { p: "Holograma", t: "Al observar (medir), el sistema COLAPSA a un solo estado definido. Usaremos la Esfera de Bloch para visualizarlo." },
+            { p: "Holograma", t: "El Polo Norte es |0&rang;, el Polo Sur es |1&rang;. Ahora, puedes mover tanto la dirección Polar (&theta;) como la Azimutal (&phi;)." },
+            { comando: "reto_esfera" }
+        ];
+        pasoActual = 0; mostrarLinea();
+    }
+
+    // ==========================================
+    // MECÁNICA ESFERA DE BLOCH
+    // ==========================================
+    function actualizarVector() {
+        let theta = document.getElementById("slider-theta").value;
+        let phi = document.getElementById("slider-phi").value;
+        let vector = document.getElementById("vector-esfera");
+        let wrapper = document.getElementById("vector-wrapper");
+        
+        // Rotación azimutal (alrededor del eje Y vertical en CSS)
+        wrapper.style.transform = `rotateY(${phi}deg)`;
+        // Rotación polar (inclinación desde el Polo Norte hacia el Ecuador/Sur)
+        vector.style.transform = `translateX(-50%) rotateZ(${theta}deg)`;
+    }
+
+    function medirEsfera() {
+        let theta = parseInt(document.getElementById("slider-theta").value);
+        let mensaje = document.getElementById("mensaje-reto");
+        
+        if (theta >= 85 && theta <= 95) {
+            mensaje.style.color = "#FAB940";
+            mensaje.innerText = "¡Correcto! Colapsando sistema... ¡Energía restaurada!";
+            setTimeout(() => {
+                document.getElementById("reto-esfera").style.display = "none";
+                iniciarBatallaFinal();
+            }, 2000);
+        } else {
+            mensaje.style.color = "#F7D9FC";
+            mensaje.innerText = `Ángulo Polar en ${theta}°. ¡Aún no está en el Ecuador (90°)!`;
+            setTimeout(() => { mensaje.innerText = "Lleva la aguja al Ecuador, carga la energía y presiona 'MEDIR'."; }, 2500);
+        }
+    }
+
+    // ==========================================
+    // BATALLA FINAL Y QISKIT
+    // ==========================================
+   function iniciarBatallaFinal() {
+        // Transición visual rápida a la batalla
+        document.getElementById("pantalla-negra").classList.add("visible");
+        document.getElementById("pantalla-negra").querySelector("h1").innerText = "¡ALERTA! Enemigo detectado...";
+        
+        dialogoBloqueado = false; 
+        
+        setTimeout(() => {
+            document.getElementById("pantalla-negra").classList.remove("visible");
+            cajaDialogo.style.display = "block";
+            pasoActual = 0;
+            
+            guion = [
+                { p: "Entropos", t: "¡JAJAJA! ¿Crees que restaurar la energía bastará, {name}?", bg: "IMAGEN_9.jpg" },
+                { p: "Entropos", t: "Mi escudo entrópico absorbe cualquier ataque lineal. ¡Jamás podrás vencerme con un solo qubit!" },
+                { p: "Holograma", t: "Tiene razón. Necesitamos un poder que trascienda el espacio: El Entrelazamiento Cuántico.", bg: "IMAGEN_10.jpg" },
+                { p: "Holograma", t: "Necesitamos vincular dos qubits para que actúen como un solo sistema (Estado de Bell). Lo programaremos usando <span class='texto-qiskit'>Qiskit</span>." },
+                { p: "Holograma", t: "En nuestro circuito <span class='texto-qiskit'>QuantumCircuit(2, 2)</span>, primero aplicamos una compuerta Hadamard al qubit 0: <span class='texto-qiskit'>qc.h(0)</span>." },
+                { p: "Holograma", t: "Para entrelazarlo con el qubit 1 y disparar el láser, necesitamos la compuerta NOT-Controlada (CNOT).", bg: "IMAGEN_11.jpg" },
+                { p: "Holograma", t: "¡Rápido! Escribe el comando de Qiskit para aplicar CNOT entre el control 0 y el objetivo 1.", accion: "input", tipoInput: "qiskit_cx", placeholder: "ej: qc.cx(0,1)" },
+                { p: "Sistema", t: "¡Circuito compilado con éxito! Generando Estado de Bell..." },
+                { p: "Holograma", t: "¡Bien! Pero para que el ataque impacte en la realidad de Entropos, debemos COLAPSAR la superposición cuántica. ¡Debemos medir el circuito!" },
+                { p: "Holograma", t: "Escribe el comando de Qiskit para medir todos los qubits y desencadenar el ataque.", accion: "input", tipoInput: "qiskit_medir", placeholder: "ej: qc.measure_all()" },
+                
+                // === INICIO DEL FINAL ABIERTO ===
+                { p: "Entropos", t: "¡NOOO! ¡Esa correlación no local está rompiendo mi escudo...! Pero... ¿de verdad crees que yo era el verdadero enemigo? ¡Pobre {name}!", bg: "IMAGEN_9.jpg" },
+                { p: "Holograma", t: "¡Lo lograste, {name}! Entropos ha sido desintegrado... *bzzzt*... Error de sistema...", bg: "IMAGEN_11.jpg" },
+                { p: "Holograma", t: "*bzzzt*... Sujeto de prueba {name} ha demostrado dominancia cuántica. Simulador QuaQua-3.5 completado. Preparando Fase 2: Invasión en el mundo real." },
+                { p: "Sistema", t: "ALERTA CRÍTICA: Entrelazamiento con la dimensión del usuario completado. Las compuertas dimensionales están abiertas. Ellos ya están aquí." },
+                { comando: "pantalla_negra_final" }
+            ];
+            
+            mostrarLinea();
+        }, 2500);
+    }
+</script>
+</body>
+</html>
